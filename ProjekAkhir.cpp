@@ -4,7 +4,8 @@
 #include <iomanip>
 using namespace std;
 
-//deklarasi struct
+// ==================== SINGLE LINKED LIST (KAMERA) ====================
+// deklarasi struct untuk single linked list (data kamera)
 struct Kamera {
 	int id;
 	char merk[30];
@@ -12,11 +13,240 @@ struct Kamera {
 	int stok;
 	int harga6;
 	int harga12;
-	Kamera *next;
+	Kamera *next; // pointer ke node berikutnya (single linked list)
 };
 
-Kamera *awal = NULL;
-int n = 0;
+Kamera *awal = NULL; // head / pointer ke node pertama
+int n = 0; // jumlah node kamera
+
+// ==================== DOUBLE LINKED LIST (RIWAYAT TRANSAKSI) ====================
+// deklarasi struct untuk double linked list (riwayat pemesanan)
+struct Riwayat {
+	int idTransaksi;
+	char namaPemesan[50];
+	int idKamera;
+	char merkKamera[30];
+	int totalBayar;
+	Riwayat *prev; // pointer ke node sebelumnya (double linked list)
+	Riwayat *next; // pointer ke node berikutnya (double linked list)
+};
+
+Riwayat *headRiwayat = NULL; // head double linked list riwayat
+Riwayat *tailRiwayat = NULL; // tail double linked list riwayat
+int jmlRiwayat = 0; // jumlah node riwayat
+
+// variabel untuk membuat id transaksi otomatis
+int idTransaksiTerakhir = 0;
+
+// ==================== [FIX] FUNGSI UNTUK MENYIMPAN DAN MEMBACA ID TERAKHIR ====================
+// Fungsi untuk menyimpan id transaksi terakhir ke file
+void simpanIdTerakhir() {
+    FILE *f;
+    f = fopen("lastid.txt", "w");
+    if (f != NULL) {
+        fprintf(f, "%d", idTransaksiTerakhir);
+        fclose(f);
+    }
+}
+
+// Fungsi untuk membaca id transaksi terakhir dari file
+void bacaIdTerakhir() {
+    FILE *f;
+    f = fopen("lastid.txt", "r");
+    if (f != NULL) {
+        fscanf(f, "%d", &idTransaksiTerakhir);
+        fclose(f);
+    } else {
+        idTransaksiTerakhir = 0; // jika file belum ada, mulai dari 0
+    }
+}
+// ==================== AKHIR ====================
+
+// Fungsi untuk menambah riwayat ke double linked list (di akhir / tail)
+void tambahRiwayat(int idTrans, char nama[], int idKam, char merk[], int total) {
+	Riwayat *baru = new Riwayat();
+	baru->idTransaksi = idTrans;
+	
+	// copy string nama pemesan
+	int i;
+	for (i = 0; nama[i] != '\0'; i++) baru->namaPemesan[i] = nama[i];
+	baru->namaPemesan[i] = '\0';
+	
+	baru->idKamera = idKam;
+	
+	// copy string merk kamera
+	for (i = 0; merk[i] != '\0'; i++) baru->merkKamera[i] = merk[i];
+	baru->merkKamera[i] = '\0';
+	
+	baru->totalBayar = total;
+	baru->next = NULL;
+	baru->prev = tailRiwayat; // hubungkan ke node sebelumnya
+	
+	// jika masih kosong, head dan tail menunjuk ke node baru
+	if (headRiwayat == NULL) {
+		headRiwayat = baru;
+		tailRiwayat = baru;
+	} else {
+		// tambah di akhir
+		tailRiwayat->next = baru;
+		tailRiwayat = baru;
+	}
+	jmlRiwayat++;
+}
+
+// Fungsi untuk menampilkan riwayat dari depan ke belakang (forward traversal)
+void tampilRiwayatDepan() {
+	if (headRiwayat == NULL) {
+		cout << "\nBelum ada riwayat transaksi!\n";
+		return;
+	}
+	
+	cout << "\n========== RIWAYAT PEMESANAN (DARI AWAL KE AKHIR) ==========\n";
+	Riwayat *cur = headRiwayat;
+	int no = 1;
+	
+	while (cur != NULL) {
+		cout << no++ << ". ID Transaksi : " << cur->idTransaksi << endl;
+		cout << "   Nama Pemesan : " << cur->namaPemesan << endl;
+		cout << "   ID Kamera    : " << cur->idKamera << endl;
+		cout << "   Merk Kamera  : " << cur->merkKamera << endl;
+		cout << "   Total Bayar  : Rp" << cur->totalBayar << endl;
+		cout << "   ---------------------------------\n";
+		cur = cur->next; // maju ke node berikutnya
+	}
+}
+
+// Fungsi untuk menampilkan riwayat dari belakang ke depan
+void tampilRiwayatBelakang() {
+	if (tailRiwayat == NULL) {
+		cout << "\nBelum ada riwayat transaksi!\n";
+		return;
+	}
+	
+	cout << "\n========== RIWAYAT PEMESANAN (DARI AKHIR KE AWAL) ==========\n";
+	Riwayat *cur = tailRiwayat;
+	int no = 1;
+	
+	while (cur != NULL) {
+		cout << no++ << ". ID Transaksi : " << cur->idTransaksi << endl;
+		cout << "   Nama Pemesan : " << cur->namaPemesan << endl;
+		cout << "   ID Kamera    : " << cur->idKamera << endl;
+		cout << "   Merk Kamera  : " << cur->merkKamera << endl;
+		cout << "   Total Bayar  : Rp" << cur->totalBayar << endl;
+		cout << "   ---------------------------------\n";
+		cur = cur->prev; // mundur ke node sebelumnya
+	}
+}
+
+// Fungsi untuk kembali ke menu utama
+void back() {
+	char p;
+	cout << "\nKembali ke menu utama? (y/n) : ";
+	cin >> p;
+
+	if (p == 'y' || p == 'Y') {
+		system("cls");
+	}
+	else {
+		exit(0);
+	}
+}
+
+// Fungsi untuk menampilkan riwayat dengan pilihan tampilan (depan atau belakang)
+void lihatRiwayat() {
+	system("cls");
+	int pilih;
+	
+	cout << "========== LIHAT RIWAYAT TRANSAKSI ==========\n";
+	cout << "1. Tampilkan dari awal ke akhir\n";
+	cout << "2. Tampilkan dari akhir ke awal\n";
+	cout << "Pilih : ";
+	cin >> pilih;
+	
+	if (pilih == 1) {
+		tampilRiwayatDepan();
+	} else if (pilih == 2) {
+		tampilRiwayatBelakang();
+	} else {
+		cout << "Pilihan salah!\n";
+	}
+	
+	back();
+}
+
+// Fungsi untuk menyimpan riwayat ke file (double linked list)
+void simpanRiwayatKeFile() {
+	FILE *f;
+	f = fopen("riwayat.txt", "w");
+	
+	if (f == NULL) {
+		cout << "Gagal menyimpan riwayat!\n";
+		return;
+	}
+	
+	Riwayat *cur = headRiwayat;
+	while (cur != NULL) {
+		fprintf(f, "%d %s %d %s %d\n", cur->idTransaksi, cur->namaPemesan, cur->idKamera, cur->merkKamera, cur->totalBayar);
+		cur = cur->next;
+	}
+	
+	fclose(f);
+	cout << "Riwayat berhasil disimpan ke file riwayat.txt!\n";
+}
+
+// Fungsi untuk membaca riwayat dari file (double linked list)
+void bacaRiwayatDariFile() {
+	FILE *f;
+	f = fopen("riwayat.txt", "r");
+	
+	if (f == NULL) {
+		cout << "File riwayat.txt tidak ditemukan, akan dibuat baru saat transaksi pertama!\n";
+		return;
+	}
+	
+	// hapus data riwayat lama di memori
+	Riwayat *hapus = headRiwayat;
+	while (hapus != NULL) {
+		Riwayat *tmp = hapus;
+		hapus = hapus->next;
+		delete tmp;
+	}
+	headRiwayat = NULL;
+	tailRiwayat = NULL;
+	jmlRiwayat = 0;
+	
+	Riwayat d;
+	
+	while (fscanf(f, "%d %s %d %s %d", &d.idTransaksi, d.namaPemesan, &d.idKamera, d.merkKamera, &d.totalBayar) != EOF) {
+		Riwayat *baru = new Riwayat();
+		baru->idTransaksi = d.idTransaksi;
+		
+		int i;
+		for (i = 0; d.namaPemesan[i] != '\0'; i++) baru->namaPemesan[i] = d.namaPemesan[i];
+		baru->namaPemesan[i] = '\0';
+		
+		baru->idKamera = d.idKamera;
+		
+		for (i = 0; d.merkKamera[i] != '\0'; i++) baru->merkKamera[i] = d.merkKamera[i];
+		baru->merkKamera[i] = '\0';
+		
+		baru->totalBayar = d.totalBayar;
+		baru->next = NULL;
+		baru->prev = tailRiwayat;
+		
+		if (headRiwayat == NULL) {
+			headRiwayat = baru;
+			tailRiwayat = baru;
+		} else {
+			tailRiwayat->next = baru;
+			tailRiwayat = baru;
+		}
+		jmlRiwayat++;
+	}
+	
+	fclose(f);
+	cout << "Riwayat berhasil dimuat dari file! (" << jmlRiwayat << " transaksi)\n";
+}
 
 // membaca data yang ada di file kamera.txt
 void baca() {
@@ -151,8 +381,7 @@ void urut() {
 	while (jadi);
 }
 
-// searching 
-
+// searching sequential
 int cari(int x) {
 	Kamera *cur = awal;
 	int pos = 0;
@@ -216,20 +445,6 @@ void tampil(char m[]) {
 			cout << left << setw(5) << cur->id << setw(12) << cur->merk << setw(20) << cur->nama << setw(8) << cur->stok << setw(10) << cur->harga6 << setw(10) << cur->harga12 << endl;
 		}
 		cur = cur->next;
-	}
-}
-
-// fungsi untuk kembali ke menu utama
-void back() {
-	char p;
-	cout << "\nKembali ke menu utama? (y/n) : ";
-	cin >> p;
-
-	if (p == 'y' || p == 'Y') {
-		system("cls");
-	}
-	else {
-		exit(0);
 	}
 }
 
@@ -563,8 +778,8 @@ void hapus() {
     cout << "\n===== DATA YANG AKAN DIHAPUS =====\n";
     cout << "ID            : " << node->id << endl;
     cout << "Merk          : " << node->merk << endl;
-    cout << "Nama      	   : " << node->nama << endl;
-    cout << "Stok      	   : " << node->stok << endl;
+    cout << "Nama          : " << node->nama << endl;
+    cout << "Stok          : " << node->stok << endl;
     cout << "Harga 6 jam   : Rp" << node->harga6 << endl;
     cout << "Harga 12 jam  : Rp" << node->harga12 << endl;
 
@@ -576,7 +791,7 @@ void hapus() {
             Kamera *tmp = awal;
             awal = awal->next;
             delete tmp;
-	}
+		}
 		else {
             Kamera *prev = ambil(pos - 1);
 			Kamera *tmp = prev->next;
@@ -658,6 +873,14 @@ void pesan() {
 	node->stok--;
 	simpan();
     
+    // ===== SIMPAN KE DOUBLE LINKED LIST RIWAYAT =====
+    idTransaksiTerakhir++;
+    tambahRiwayat(idTransaksiTerakhir, nama, node->id, node->merk, total);
+    simpanRiwayatKeFile();
+    
+    // ===== SIMPAN ID TERAKHIR KE FILE =====
+    simpanIdTerakhir();
+    
 	cout << "\nStok berhasil dikurangi!\n";
 	back();
 }
@@ -715,6 +938,12 @@ int main() {
 	if (!login()) {
 		return 0;
 	}
+	
+	// baca riwayat dari file saat program dimulai
+	bacaRiwayatDariFile();
+	
+	// ===== BACA ID TERAKHIR DARI FILE =====
+	bacaIdTerakhir();
 
 	system("cls");
 	int m;
@@ -728,7 +957,8 @@ int main() {
 		cout << "5. Hapus Data\n";
 		cout << "6. Pemesanan\n";
 		cout << "7. Pengembalian\n";
-		cout << "8. Exit\n";
+		cout << "8. Lihat Riwayat\n";
+		cout << "9. Exit\n";
 		cout << "Pilih : ";
 		cin >> m;
 
@@ -740,11 +970,16 @@ int main() {
 			case 5: hapus(); break;
 			case 6: pesan(); break;
 			case 7: kembali(); break;
-			case 8: cout << "Terima kasih!\n"; break;
+			case 8: lihatRiwayat(); break;
+			case 9: 
+			    simpanRiwayatKeFile();
+			    simpanIdTerakhir();
+			    cout << "Terima kasih!\n"; 
+			    break;
 			default: cout << "Pilihan salah!\n";
 		}
 	} 
-	while(m != 8);
+	while(m != 9);
 
 	return 0;
 }
